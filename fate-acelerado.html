@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ficha FATE Acelerado – PT-BR (com salvar/importar JSON)</title>
+<style>
+  :root{
+    --bg:#0b0b0c;
+    --card:#111214;
+    --ink:#e9eaee;
+    --muted:#b9bcc7;
+    --accent:#7bdcff;
+    --line:#23252a;
+    --ok:#7ce38b;
+    --warn:#ffd479;
+    --danger:#ff8a8a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:linear-gradient(180deg,#0b0b0c,#0f1012);color:var(--ink);font:14px/1.45 system-ui,Segoe UI,Roboto,Helvetica,Arial}
+  .wrap{max-width:1100px;margin:24px auto;padding:0 16px 32px}
+  header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .title{font-weight:800;letter-spacing:.5px;font-size:20px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+  button,.file-label{
+    background:#15171b;border:1px solid var(--line);color:var(--ink);padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600
+  }
+  button:hover,.file-label:hover{border-color:#2f3239}
+  .file-label{display:inline-flex;align-items:center;gap:6px}
+  input[type=file]{display:none}
+
+  .sheet{display:grid;gap:16px;grid-template-columns:1.1fr 1fr;grid-auto-rows:min-content}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px}
+  .card h2{margin:0 0 10px;font-size:15px;letter-spacing:.4px;text-transform:uppercase}
+  .grid-2{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+  .grid-3{display:grid;gap:10px;grid-template-columns:repeat(3,1fr)}
+  .row{display:flex;gap:10px;align-items:center}
+  .grow{flex:1}
+  .muted{color:var(--muted);font-size:12px}
+  label.small{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  input[type=text],input[type=number],textarea,select{
+    width:100%;background:#0f1012;border:1px solid var(--line);color:var(--ink);padding:8px 10px;border-radius:10px;outline:none
+  }
+  textarea{min-height:84px;resize:vertical}
+
+  /* Fate Points */
+  .fp-controls{display:flex;gap:8px;align-items:center}
+  .round{width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:#0f1012;display:grid;place-items:center;cursor:pointer}
+  .round:hover{border-color:#2e3239}
+
+  /* Abordagens */
+  .approaches{display:grid;grid-template-columns:1fr 120px;gap:8px;align-items:center}
+  .approach-name{padding:8px 10px;background:#0f1012;border:1px solid var(--line);border-radius:10px}
+  .approach-note{grid-column:1/3}
+  .rank{height:34px}
+
+  .pyramid{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;padding:8px;border:1px dashed #2a2c33;border-radius:12px
+  }
+  .pill{background:#121318;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 10px;text-align:center;font-weight:700;font-size:12px}
+  .good{background:#0f1b13;border-color:#1e3a28}
+  .warn{background:#1b170f;border-color:#3a2e1e}
+  .bad{background:#24160f;border-color:#3a2418}
+
+  /* Estresse */
+  .stress-track{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 2px}
+  .stress-box{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;background:#0f1012;user-select:none;cursor:pointer}
+  .stress-box[data-checked=true]{background:#122116;border-color:#1f3b26;outline:2px solid #1f3b26}
+  .stress-box[data-checked=true] .mark{opacity:1}
+  .mark{opacity:.25;font-weight:900}
+  .stress-legend{font-size:12px;color:var(--muted);margin-left:6px}
+  .track-controls{display:flex;gap:8px;align-items:center;margin-top:6px}
+
+  /* Consequências */
+  .cons-item{display:grid;grid-template-columns:72px 1fr 28px;gap:8px;align-items:center;margin-bottom:8px}
+  .tag{background:#121318;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 10px;text-align:center;font-weight:700;font-size:12px}
+  .flag{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:#0f1012;display:grid;place-items:center;cursor:pointer;user-select:none}
+  .flag[data-on=true]{background:#24160f;border-color:#3a2418;outline:2px solid #3a2418}
+  .dot{opacity:.25;font-weight:900}
+
+  /* Façanhas */
+  .stunts-list{display:flex;flex-direction:column;gap:10px}
+  .stunt{display:grid;grid-template-columns:1fr 36px;gap:8px;align-items:center}
+  .stunt textarea{min-height:56px}
+  .icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#0f1012;display:grid;place-items:center;cursor:pointer}
+  .icon-btn:hover{border-color:#2e3239}
+
+  .foot{display:flex;gap:16px;align-items:center;justify-content:space-between}
+
+  @media (max-width:980px){.sheet{grid-template-columns:1fr}}
+  @media print{
+    body{background:#fff;color:#000}
+    .wrap{max-width:none;margin:0;padding:0}
+    .toolbar{display:none}
+    .card{border-color:#bbb}
+    .stress-box,.flag{outline:none}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">Ficha FATE Acelerado – PT-BR</div>
+      <div class="toolbar">
+        <button id="btn-print" title="Imprimir / Exportar PDF">🖨️ Imprimir</button>
+        <label class="file-label" title="Importar JSON">📂 Importar JSON
+          <input id="file-import" type="file" accept="application/json">
+        </label>
+        <button id="btn-export" title="Salvar como JSON">💾 Salvar JSON</button>
+        <button id="btn-reset" title="Limpar ficha">♻️ Limpar</button>
+      </div>
+    </header>
+
+    <!-- INFO BÁSICA -->
+    <div class="card">
+      <div class="grid-2">
+        <div>
+          <label class="small" for="nome">Nome do Personagem</label>
+          <input id="nome" type="text" placeholder="Seu nome de personagem">
+        </div>
+        <div class="row">
+          <div class="grow">
+            <label class="small" for="recarga">Recarga (padrão 3)</label>
+            <input id="recarga" type="number" min="0" step="1" value="3">
+          </div>
+          <div class="grow">
+            <label class="small" for="fp-atual">Pontos de Destino</label>
+            <div class="fp-controls">
+              <button class="round" id="fp-dec" title="-1">–</button>
+              <input id="fp-atual" type="number" min="0" step="1" value="0" style="text-align:center;font-weight:800">
+              <button class="round" id="fp-inc" title="+1">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label class="small" for="descricao">Descrição</label>
+        <textarea id="descricao" placeholder="Aparência, histórico curto, traços marcantes..."></textarea>
+      </div>
+      <div class="muted" id="recarga-info" style="margin-top:6px"></div>
+    </div>
+
+    <section class="sheet">
+
+      <!-- ASPECTOS -->
+      <div class="card" style="grid-column:1/2">
+        <h2>Aspectos</h2>
+        <div class="grid-2">
+          <div>
+            <label class="small" for="asp-conceito">Conceito do Personagem</label>
+            <input id="asp-conceito" type="text" placeholder="Ex.: Espadachim andarilho com fama indesejada">
+          </div>
+          <div>
+            <label class="small" for="asp-problema">Problema do Personagem</label>
+            <input id="asp-problema" type="text" placeholder="Sua maior complicação">
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <label class="small" for="asp-livre1">Aspecto Livre</label>
+          <input id="asp-livre1" type="text" placeholder="Livre">
+        </div>
+        <div style="margin-top:10px">
+          <label class="small" for="asp-livre2">Aspecto Livre</label>
+          <input id="asp-livre2" type="text" placeholder="Livre">
+        </div>
+        <div style="margin-top:10px">
+          <label class="small" for="asp-livre3">Aspecto Livre</label>
+          <input id="asp-livre3" type="text" placeholder="Livre">
+        </div>
+      </div>
+
+      <!-- ABORDAGENS -->
+      <div class="card" style="grid-column:2/3">
+        <h2>Abordagens</h2>
+        <div id="approaches" class="approaches"></div>
+        <div class="pyramid" id="pyramid">
+          <span class="muted">Pirâmide FAE esperada:</span>
+          <span class="pill">1× Ótimo (+3)</span>
+          <span class="pill">2× Bom (+2)</span>
+          <span class="pill">2× Regular (+1)</span>
+          <span class="pill">1× Medíocre (+0)</span>
+          <span class="pill good" id="py-valid">Válida</span>
+          <button class="icon-btn" id="py-auto" title="Distribuir automaticamente">↺</button>
+        </div>
+      </div>
+
+      <!-- FAÇANHAS -->
+      <div class="card" style="grid-column:1/2">
+        <h2>Façanhas</h2>
+        <div class="stunts-list" id="stunts"></div>
+        <div class="row" style="margin-top:6px">
+          <button id="add-stunt">+ Adicionar Façanha</button>
+          <div class="muted">Você tem 3 façanhas gratuitas. Façanhas extras reduzem a Recarga em 1 cada.</div>
+        </div>
+      </div>
+
+      <!-- ESTADO -->
+      <div class="card" style="grid-column:2/3">
+        <h2>Estado</h2>
+        <div style="margin-bottom:6px;font-weight:700">Estresse</div>
+        <div id="stress" class="stress-track" data-max="3"></div>
+        <div class="track-controls">
+          <span class="muted">Padrão do FAE: 3 caixas. Ajuste se sua mesa permitir.</span>
+          <button class="round" id="stress-dec" title="Remover caixa">–</button>
+          <button class="round" id="stress-inc" title="Adicionar caixa">+</button>
+        </div>
+        <div class="stress-legend">Clique nas caixas para marcar/desmarcar.</div>
+
+        <div style="margin-top:14px;margin-bottom:6px;font-weight:700">Consequências</div>
+        <div class="cons-item">
+          <div class="tag">Suave (2)</div>
+          <input id="cons-suave-1" type="text" placeholder="ex.: Cortes & contusões">
+          <div id="cons-suave-1-flag" class="flag" title="Marcar ativo"><span class="dot">✓</span></div>
+        </div>
+        <div class="cons-item">
+          <div class="tag">Moderada (4)</div>
+          <input id="cons-moderada" type="text" placeholder="ex.: Ombro deslocado">
+          <div id="cons-moderada-flag" class="flag"><span class="dot">✓</span></div>
+        </div>
+        <div class="cons-item">
+          <div class="tag">Severa (6)</div>
+          <input id="cons-severa" type="text" placeholder="ex.: Hemorragia interna">
+          <div id="cons-severa-flag" class="flag"><span class="dot">✓</span></div>
+        </div>
+        <div class="cons-item">
+          <div class="tag">Suave (2)*</div>
+          <input id="cons-suave-2" type="text" placeholder="Slot extra opcional">
+          <div id="cons-suave-2-flag" class="flag" title="Ativar/Desativar"><span class="dot">✓</span></div>
+        </div>
+        <div class="muted">*O segundo slot Suave (2) é opcional (habilite se sua campanha permitir).</div>
+      </div>
+
+    </section>
+
+    <footer class="foot" style="margin-top:12px">
+      <div class="muted">Auto-salvamento ativado. Seus dados ficam no seu navegador.</div>
+      <div class="muted">Versão: 1.0 (FAE)</div>
+    </footer>
+  </div>
+
+<script>
+/* ====== Helpers ====== */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const STORAGE_KEY = 'fae-sheet-v1';
+
+function download(filename, dataStr){
+  const a = document.createElement('a');
+  a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ====== Fate Points ====== */
+$('#fp-inc').addEventListener('click', ()=>{ const n=$('#fp-atual'); n.value = (+n.value||0)+1; autoSave(); });
+$('#fp-dec').addEventListener('click', ()=>{ const n=$('#fp-atual'); n.value = Math.max(0,(+n.value||0)-1); autoSave(); });
+
+/* ====== Stress ====== */
+const stressWrap = $('#stress');
+function buildStress(count){
+  stressWrap.innerHTML = '';
+  const max = Math.max(0, Math.min(8, count)); // limite sensato
+  stressWrap.dataset.max = String(max);
+  for(let i=1;i<=max;i++){
+    const box = document.createElement('div');
+    box.className = 'stress-box';
+    box.dataset.idx = String(i);
+    box.dataset.checked = 'false';
+    box.title = 'Caixa '+i;
+    const mk = document.createElement('span'); mk.className='mark'; mk.textContent='✓';
+    box.appendChild(mk);
+    box.addEventListener('click', ()=>{ box.dataset.checked = (box.dataset.checked!=='true')?'true':'false'; autoSave(); });
+    stressWrap.appendChild(box);
+  }
+}
+buildStress(parseInt(stressWrap.dataset.max||'3',10));
+$('#stress-inc').addEventListener('click', ()=>{ buildStress(parseInt(stressWrap.dataset.max,10)+1); autoSave(); });
+$('#stress-dec').addEventListener('click', ()=>{ buildStress(parseInt(stressWrap.dataset.max,10)-1); autoSave(); });
+
+/* ====== Consequências flags ====== */
+['suave-1','moderada','severa','suave-2'].forEach(id=>{
+  const flag = $('#cons-'+id+'-flag');
+  if(flag){
+    flag.dataset.on = 'false';
+    flag.addEventListener('click', ()=>{ flag.dataset.on = (flag.dataset.on!=='true')?'true':'false'; autoSave(); });
+  }
+});
+
+/* ====== Abordagens ====== */
+const APPROACHES = ['Ágil','Sorrateiro','Poderoso','Estiloso','Esperto','Cuidadoso'];
+const RANKS = [
+  {label:'Medíocre (+0)', value:0},
+  {label:'Regular (+1)',  value:1},
+  {label:'Bom (+2)',      value:2},
+  {label:'Ótimo (+3)',    value:3},
+  {label:'Excelente (+4)',value:4}, // opcional/house-rule
+  {label:'Lendário (+5)', value:5}, // opcional/house-rule
+];
+const approachesWrap = $('#approaches');
+function buildApproaches(){
+  approachesWrap.innerHTML='';
+  APPROACHES.forEach(name=>{
+    const nameBox = document.createElement('div');
+    nameBox.className = 'approach-name';
+    nameBox.textContent = name;
+    const select = document.createElement('select');
+    select.className = 'rank';
+    RANKS.forEach(r=>{
+      const opt = document.createElement('option');
+      opt.value = r.value; opt.textContent = r.label;
+      select.appendChild(opt);
+    });
+    select.addEventListener('change', ()=>{ validatePyramid(); autoSave(); });
+
+    const note = document.createElement('input');
+    note.type='text'; note.placeholder='Anotação (opcional)'; note.className='approach-note';
+    note.addEventListener('input', autoSave);
+
+    approachesWrap.append(nameBox, select, note);
+  });
+}
+buildApproaches();
+
+function setApproaches(values){
+  // values: {nome: valor}
+  APPROACHES.forEach((n,i)=>{
+    const sel = approachesWrap.querySelectorAll('.rank')[i];
+    if(sel) sel.value = String(values[n] ?? 0);
+    const note = approachesWrap.querySelectorAll('.approach-note')[i];
+    if(note && values['__notes'] && values['__notes'][n]!==undefined) note.value = values['__notes'][n];
+  });
+}
+function getApproaches(){
+  const obj = {};
+  APPROACHES.forEach((n,i)=>{
+    const sel = approachesWrap.querySelectorAll('.rank')[i];
+    const note = approachesWrap.querySelectorAll('.approach-note')[i];
+    obj[n] = parseInt(sel.value||'0',10);
+    obj['__notes'] = obj['__notes'] || {};
+    obj['__notes'][n] = note.value || '';
+  });
+  return obj;
+}
+
+function defaultPyramid(){
+  // 1x +3, 2x +2, 2x +1, 1x +0 (padrão)
+  const base = {
+    'Ágil':3, 'Esperto':2, 'Cuidadoso':2,
+    'Estiloso':1, 'Sorrateiro':1, 'Poderoso':0
+  };
+  setApproaches(base);
+  validatePyramid();
+  autoSave();
+}
+defaultPyramid();
+
+function validatePyramid(){
+  const counts = {3:0, 2:0, 1:0, 0:0};
+  APPROACHES.forEach((n,i)=>{
+    const v = parseInt(approachesWrap.querySelectorAll('.rank')[i].value,10);
+    if(counts[v]!==undefined) counts[v]++;
+  });
+  const ok = counts[3]===1 && counts[2]===2 && counts[1]===2 && counts[0]===1;
+  const badge = $('#py-valid');
+  badge.textContent = ok ? 'Válida' : `Ajuste: +3(${counts[3]}), +2(${counts[2]}), +1(${counts[1]}), +0(${counts[0]})`;
+  badge.className = 'pill ' + (ok ? 'good' : (counts[3]>1 || counts[0]>1 ? 'bad':'warn'));
+  return ok;
+}
+$('#py-auto').addEventListener('click', defaultPyramid);
+
+/* ====== Façanhas ====== */
+const stuntsEl = $('#stunts');
+function addStunt(text=''){
+  const item = document.createElement('div');
+  item.className = 'stunt';
+  const ta = document.createElement('textarea');
+  ta.placeholder = 'Descreva a façanha (gatilho, efeito, custo)...';
+  ta.value = text;
+  ta.addEventListener('input', ()=>{ recalcRefresh(); autoSave(); });
+  const rm = document.createElement('button');
+  rm.className = 'icon-btn'; rm.type='button'; rm.title='Remover'; rm.innerHTML='✕';
+  rm.addEventListener('click', ()=>{ item.remove(); recalcRefresh(); autoSave(); });
+  item.append(ta, rm);
+  stuntsEl.appendChild(item);
+}
+$('#add-stunt').addEventListener('click', ()=>addStunt());
+
+function recalcRefresh(){
+  const base = parseInt($('#recarga').value||'3',10);
+  const stunts = $$('#stunts .stunt textarea').map(t=>t.value).filter(v=>v.trim().length>0);
+  const extras = Math.max(0, stunts.length - 3);
+  const final = Math.max(0, base - extras);
+  $('#recarga-info').textContent = `Façanhas: ${stunts.length} (3 gratuitas). Recarga final sugerida: ${final}.`;
+}
+$('#recarga').addEventListener('input', recalcRefresh);
+
+/* ====== Serialização ====== */
+function collectData(){
+  const data = {
+    meta:{version:'1.0 (FAE)', savedAt:new Date().toISOString()},
+    nome: $('#nome').value,
+    descricao: $('#descricao').value,
+    recarga: parseInt($('#recarga').value||'0',10),
+    fatePoints: parseInt($('#fp-atual').value||'0',10),
+    aspectos:{
+      conceito: $('#asp-conceito').value,
+      problema: $('#asp-problema').value,
+      livre1: $('#asp-livre1').value,
+      livre2: $('#asp-livre2').value,
+      livre3: $('#asp-livre3').value,
+    },
+    abordagens: getApproaches(),
+    estresse:{
+      max: parseInt(stressWrap.dataset.max||'3',10),
+      marcadas: $$('#stress .stress-box').map(b=>b.dataset.checked==='true')
+    },
+    consequencias:{
+      suave1:{texto: $('#cons-suave-1').value, ativo: $('#cons-suave-1-flag').dataset.on==='true'},
+      moderada:{texto: $('#cons-moderada').value, ativo: $('#cons-moderada-flag').dataset.on==='true'},
+      severa:{texto: $('#cons-severa').value, ativo: $('#cons-severa-flag').dataset.on==='true'},
+      suave2:{texto: $('#cons-suave-2').value, ativo: $('#cons-suave-2-flag').dataset.on==='true'},
+    },
+    facanhas: $$('#stunts .stunt textarea').map(t=>t.value)
+  };
+  return data;
+}
+
+function applyData(data){
+  if(!data) return;
+  $('#nome').value = data.nome || '';
+  $('#descricao').value = data.descricao || '';
+  $('#recarga').value = (data.recarga ?? 3);
+  $('#fp-atual').value = (data.fatePoints ?? 0);
+
+  const a = data.aspectos || {};
+  $('#asp-conceito').value = a.conceito || '';
+  $('#asp-problema').value = a.problema || '';
+  $('#asp-livre1').value = a.livre1 || '';
+  $('#asp-livre2').value = a.livre2 || '';
+  $('#asp-livre3').value = a.livre3 || '';
+
+  // abordagens
+  const ab = data.abordagens || {};
+  setApproaches(ab);
+  validatePyramid();
+
+  // estresse
+  const e = data.estresse || {};
+  if(e.max) buildStress(e.max);
+  if(e.marcadas){
+    const boxes = $$('#stress .stress-box');
+    boxes.forEach((b,i)=>{ b.dataset.checked = (e.marcadas[i] ? 'true' : 'false'); });
+  }
+
+  // consequências
+  const c = data.consequencias || {};
+  $('#cons-suave-1').value = c.suave1?.texto || '';
+  $('#cons-moderada').value = c.moderada?.texto || '';
+  $('#cons-severa').value = c.severa?.texto || '';
+  $('#cons-suave-2').value = c.suave2?.texto || '';
+  $('#cons-suave-1-flag').dataset.on = c.suave1?.ativo ? 'true':'false';
+  $('#cons-moderada-flag').dataset.on = c.moderada?.ativo ? 'true':'false';
+  $('#cons-severa-flag').dataset.on = c.severa?.ativo ? 'true':'false';
+  $('#cons-suave-2-flag').dataset.on = c.suave2?.ativo ? 'true':'false';
+
+  // façanhas
+  stuntsEl.innerHTML = '';
+  (data.facanhas || ['','','']).forEach(txt=>addStunt(txt));
+
+  recalcRefresh();
+}
+
+function autoSave(){
+  const data = collectData();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  recalcRefresh();
+}
+
+function loadFromStorage(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw){ addStunt(); addStunt(); addStunt(); recalcRefresh(); return; }
+  try{ const data = JSON.parse(raw); applyData(data); }
+  catch(e){ console.error('Erro ao ler storage', e); }
+}
+
+/* ====== Toolbar ====== */
+$('#btn-export').addEventListener('click', ()=>{
+  const data = collectData();
+  const filename = `ficha-fate-acelerado_${(data.nome||'sem-nome').replace(/[^\w\-]+/g,'_')}.json`;
+  download(filename, JSON.stringify(data, null, 2));
+});
+$('#file-import').addEventListener('change', (ev)=>{
+  const file = ev.target.files?.[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(String(reader.result));
+      applyData(data); autoSave();
+      alert('Ficha importada com sucesso!');
+    }catch(e){ alert('Arquivo inválido. Use um JSON exportado por esta ficha.'); }
+  };
+  reader.readAsText(file, 'utf-8'); ev.target.value='';
+});
+$('#btn-reset').addEventListener('click', ()=>{
+  if(!confirm('Limpar todos os campos?')) return;
+  localStorage.removeItem(STORAGE_KEY); location.reload();
+});
+$('#btn-print').addEventListener('click', ()=>window.print());
+
+$$('input, textarea, select').forEach(el=>{
+  el.addEventListener('input', autoSave);
+  el.addEventListener('change', autoSave);
+});
+
+loadFromStorage();
+</script>
+</body>
+</html>
